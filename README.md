@@ -4,8 +4,8 @@
 
 # Custom CPF
 
-**Generate and validate Brazilian CPF numbers in your browser.**<br>
-Pin the digits you care about and it fills the rest at random, with valid check digits. For testing forms and systems that require a CPF, without using a real one.
+**Generate and validate Brazilian CPF and CNPJ numbers in your browser.**<br>
+Pin the digits or characters you care about and it fills the rest at random, with valid check digits. For testing forms and systems that require a CPF or CNPJ, without using a real one.
 
 [![Live demo](https://img.shields.io/badge/Live_demo-open-34D399?style=for-the-badge&logo=vercel&logoColor=white)](https://custom-cpf.vercel.app)
 
@@ -22,21 +22,25 @@ Pin the digits you care about and it fills the rest at random, with valid check 
 
 ---
 
-Generates and validates Brazilian CPF numbers, right in your browser. Pin any digits you care about and it fills the rest randomly, computing valid check digits automatically. Handy for testing forms and systems that require a CPF without using a real one.
+Generates and validates Brazilian CPF and CNPJ numbers, right in your browser. Pin any digits or characters you care about and it fills the rest randomly, computing valid check digits automatically. Handy for testing forms and systems that require a CPF or CNPJ without using a real one.
 
 ## Features
 
-- **CPF generator**: fill in only the digits you want fixed, leave the rest blank for random ones
-- **Automatic check digits**: the two verification digits are always computed correctly (standard CPF algorithm, mod 11)
-- **CPF validator**: paste a CPF and instantly see if it's mathematically valid
-- **Copy to clipboard**: one click to copy the generated CPF, formatted (`000.000.000-00`)
-- **Fully random mode**: generate a valid CPF with no fixed digits at all
+- **CPF and CNPJ generators**: switch between the two at the top of the page
+- **Generate up to 100 at once**: a list you can copy or download as `.txt`
+- **CNPJ with letters**: optional alphanumeric format (new CNPJ format), with letters pinned by you always kept
+- **Automatic check digits**: the verification digits are always computed correctly (CPF mod 11, CNPJ with its own weights)
+- **Validators**: paste a CPF or CNPJ, with or without punctuation, and instantly see if it's mathematically valid
+- **Without punctuation**: copy or download the numbers as plain digits and characters
+- **Paste anywhere**: paste a formatted number into the boxes and it fills them in order
+- **Copy to clipboard**: one click to copy the generated number, formatted (`000.000.000-00` or `00.000.000/0000-00`)
+- **Fully random mode**: generate a valid number with no fixed digits at all
 - 100% client-side: nothing is sent to a server
 
 ## Tech stack
 
 - React 18 + TypeScript
-- Vite 5
+- Vite 8
 - Tailwind CSS
 - lucide-react (icons)
 
@@ -44,7 +48,7 @@ Generates and validates Brazilian CPF numbers, right in your browser. Pin any di
 
 Try it without installing anything at [custom-cpf.vercel.app](https://custom-cpf.vercel.app).
 
-To run it locally:
+To run it locally (Node.js 24, or 22.12 and later):
 
 ```bash
 git clone https://github.com/obrenoalvim/custom-cpf.git
@@ -53,7 +57,7 @@ npm install
 npm run dev
 ```
 
-Open [http://localhost:5173](http://localhost:5173).
+Open [http://localhost:5173](http://localhost:5173). To open the CNPJ generator directly, use [http://localhost:5173/#cnpj](http://localhost:5173/#cnpj).
 
 ## Scripts
 

@@ -1,164 +1,179 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { RefreshCw, Check, X, Copy, Shuffle } from 'lucide-react';
-import { calculateCheckDigits, isRepeatedDigits, validateCPF, formatCPF } from './lib/cpf';
+import { spreadDigits } from './lib/digits';
+import { DOCUMENTS, type DocKey } from './lib/documents';
 
-interface CPFDigits {
-  [key: number]: string;
+const MAX_QUANTITY = 100;
+const DOC_KEYS = Object.keys(DOCUMENTS) as DocKey[];
+
+function initialDocKey(): DocKey {
+  return window.location.hash === '#cnpj' ? 'cnpj' : 'cpf';
 }
 
 function App() {
-  const [cpfDigits, setCpfDigits] = useState<CPFDigits>({});
-  const [generatedCPF, setGeneratedCPF] = useState<string>('');
+  const [docKey, setDocKey] = useState<DocKey>(initialDocKey);
+  const doc = DOCUMENTS[docKey];
+  const [digits, setDigits] = useState<string[]>(() => Array<string>(doc.cells).fill(''));
+  const [quantityInput, setQuantityInput] = useState<string>('1');
+  const [semPontuacao, setSemPontuacao] = useState<boolean>(false);
+  const [letters, setLetters] = useState<boolean>(false);
+  const [results, setResults] = useState<string[]>([]);
+  const [notice, setNotice] = useState<string>('');
   const [isValid, setIsValid] = useState<boolean | null>(null);
-  const [validationCPF, setValidationCPF] = useState<string>('');
-  const [copySuccess, setCopySuccess] = useState<boolean>(false);
+  const [validationInput, setValidationInput] = useState<string>('');
+  const [copied, setCopied] = useState<string>('');
+  const [error, setError] = useState<string>('');
   const digitInputRefs = useRef<Array<HTMLInputElement | null>>([]);
+  const copiedTimer = useRef<number>();
 
-  const generateCPF = () => {
-    const base = Array(9).fill('');
-    const blankIndexes: number[] = [];
-    for (let i = 0; i < 9; i++) {
-      if (cpfDigits[i]) {
-        base[i] = cpfDigits[i];
-      } else {
-        blankIndexes.push(i);
-      }
-    }
-    const targetDigit1 = cpfDigits[9] ? parseInt(cpfDigits[9]) : null;
-    const targetDigit2 = cpfDigits[10] ? parseInt(cpfDigits[10]) : null;
+  const quantity = Math.min(MAX_QUANTITY, Math.max(1, parseInt(quantityInput, 10) || 1));
+  const isList = results.length > 1 || notice !== '';
+  const checkStart = doc.cells - 2;
 
-    const tryCandidate = (candidateBase: string[]): string[] | null => {
-      const [digit1, digit2] = calculateCheckDigits(candidateBase);
-      if (targetDigit1 !== null && digit1 !== targetDigit1) return null;
-      if (targetDigit2 !== null && digit2 !== targetDigit2) return null;
-      const full = [...candidateBase, digit1.toString(), digit2.toString()];
-      return isRepeatedDigits(full) ? null : full;
-    };
+  const outputOf = (value: string) => (semPontuacao ? value : doc.format(value));
 
-    let found: string[] | null = null;
-
-    if (blankIndexes.length === 0) {
-      found = tryCandidate(base);
-    } else if (targetDigit1 === null && targetDigit2 === null) {
-      const candidate = [...base];
-      for (let attempt = 0; attempt < 20 && !found; attempt++) {
-        for (const idx of blankIndexes) candidate[idx] = Math.floor(Math.random() * 10).toString();
-        found = tryCandidate(candidate);
-      }
-    } else if (blankIndexes.length <= 6) {
-      const candidate = [...base];
-      const total = 10 ** blankIndexes.length;
-      const start = Math.floor(Math.random() * total);
-      for (let k = 0; k < total && !found; k++) {
-        let rem = (start + k) % total;
-        for (const idx of blankIndexes) {
-          candidate[idx] = (rem % 10).toString();
-          rem = Math.floor(rem / 10);
-        }
-        found = tryCandidate(candidate);
-      }
-    } else {
-      const candidate = [...base];
-      for (let attempt = 0; attempt < 200000 && !found; attempt++) {
-        for (const idx of blankIndexes) candidate[idx] = Math.floor(Math.random() * 10).toString();
-        found = tryCandidate(candidate);
-      }
-    }
-
-    if (!found) {
-      alert('Não existe um CPF válido com essa combinação de dígitos. Mude algum valor fixado e tente de novo.');
-      return;
-    }
-
-    setGeneratedCPF(formatCPF(found.join('')));
+  const announceCopy = (message: string) => {
+    window.clearTimeout(copiedTimer.current);
+    setCopied(message);
+    copiedTimer.current = window.setTimeout(() => setCopied(''), 2000);
   };
 
-  const generateRandomCPF = () => {
-    let digits: string[];
-    do {
-      const base = Array(9).fill('').map(() => Math.floor(Math.random() * 10).toString());
-      const [digit1, digit2] = calculateCheckDigits(base);
-      digits = [...base, digit1.toString(), digit2.toString()];
-    } while (isRepeatedDigits(digits));
-    setGeneratedCPF(formatCPF(digits.join('')));
+  const resetOutput = () => {
+    window.clearTimeout(copiedTimer.current);
+    setCopied('');
+    setError('');
+    setNotice('');
+  };
+
+  const switchDoc = (key: DocKey) => {
+    setDocKey(key);
+    setDigits(Array<string>(DOCUMENTS[key].cells).fill(''));
+    setResults([]);
+    setValidationInput('');
+    resetOutput();
+    window.history.replaceState(null, '', key === 'cnpj' ? '#cnpj' : window.location.pathname + window.location.search);
+  };
+
+  const runGenerate = (pinned: string[]) => {
+    const found = doc.generate(pinned, quantity, letters);
+    resetOutput();
+    if (found.length === 0) {
+      setResults([]);
+      setError(`Não existe um ${doc.label} válido com essa combinação de ${doc.unit}s. Mude algum valor fixado e tente de novo.`);
+      return;
+    }
+    setResults(found);
+    if (found.length < quantity) {
+      setNotice(found.length === 1
+        ? `Só existe 1 combinação com esses ${doc.unit}s.`
+        : `Só existem ${found.length} combinações com esses ${doc.unit}s.`);
+    }
   };
 
   const clearAll = () => {
-    setCpfDigits({});
-    setGeneratedCPF('');
+    setDigits(Array<string>(doc.cells).fill(''));
+    setResults([]);
+    resetOutput();
   };
 
-  const copyCPF = () => {
-    navigator.clipboard.writeText(generatedCPF).then(() => {
-      setCopySuccess(true);
-      setTimeout(() => setCopySuccess(false), 2000);
+  const copyText = (text: string, message: string) => {
+    navigator.clipboard.writeText(text).then(() => {
+      setError('');
+      announceCopy(message);
     }).catch(() => {
-      alert('Não foi possível copiar automaticamente. Selecione e copie o CPF manualmente.');
+      setError(`Não foi possível copiar automaticamente. Selecione e copie o ${doc.label} manualmente.`);
     });
   };
 
+  const downloadTxt = () => {
+    const url = URL.createObjectURL(new Blob([results.map(outputOf).join('\n')], { type: 'text/plain' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = doc.filename;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
   const updateDigit = (index: number, value: string) => {
-    if (value === '' || /^\d$/.test(value)) {
-      setCpfDigits(prev => ({
-        ...prev,
-        [index]: value
-      }));
-      if (value !== '' && index < 10) {
+    const char = value.toUpperCase();
+    if (char === '' || doc.accepts(index, char)) {
+      setDigits(prev => prev.map((digit, i) => (i === index ? char : digit)));
+      if (char !== '' && index < doc.cells - 1) {
         digitInputRefs.current[index + 1]?.focus();
       }
     }
   };
 
+  const handleDigitPaste = (index: number, e: React.ClipboardEvent<HTMLInputElement>) => {
+    e.preventDefault();
+    const { cells, focus } = spreadDigits(digits, index, e.clipboardData.getData('text'), doc.accepts);
+    setDigits(cells);
+    digitInputRefs.current[focus]?.focus();
+  };
+
   const handleDigitKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Backspace' && !cpfDigits[index] && index > 0) {
+    if (e.key === 'Backspace' && !digits[index] && index > 0) {
       digitInputRefs.current[index - 1]?.focus();
     }
   };
 
   useEffect(() => {
-    const cleanCPF = validationCPF.replace(/\D/g, '');
-    if (cleanCPF.length === 11) {
-      setIsValid(validateCPF(cleanCPF));
-    } else {
-      setIsValid(null);
-    }
-  }, [validationCPF]);
+    const clean = doc.clean(validationInput);
+    setIsValid(clean.length >= doc.cells ? doc.validate(clean) : null);
+  }, [validationInput, doc]);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 py-8 px-4">
-      <div className="max-w-4xl mx-auto">
+      <main className="max-w-4xl mx-auto">
         <div className="text-center mb-8">
           <h1 className="text-4xl font-bold text-gray-800 mb-2">
-            Gerador de CPF Personalizado
+            Gerador de {doc.label} Personalizado
           </h1>
-          <p className="text-gray-600">
-            Gere CPFs válidos com controle total sobre cada dígito
+          <p className="text-gray-600 mb-6">
+            Gere {doc.label}s válidos com controle total sobre cada {doc.unit}
           </p>
+          <div role="group" aria-label="Tipo de documento" className="inline-flex gap-2">
+            {DOC_KEYS.map(key => (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={docKey === key}
+                onClick={() => switchDoc(key)}
+                className={`px-6 py-2 rounded-lg font-medium transition-colors ${
+                  docKey === key ? 'bg-blue-600 text-white' : 'bg-white text-gray-700 hover:bg-gray-100'
+                }`}
+              >
+                {DOCUMENTS[key].label}
+              </button>
+            ))}
+          </div>
         </div>
 
-        <div className="grid md:grid-cols-2 gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
           <div className="bg-white rounded-xl shadow-lg p-6">
             <h2 className="text-2xl font-semibold text-gray-800 mb-6 flex items-center">
               <Shuffle className="mr-2 text-blue-600" />
-              Gerador de CPF
+              Gerador de {doc.label}
             </h2>
 
             <div className="mb-6">
-              <label className="block text-sm font-medium text-gray-700 mb-3">
-                Preencha apenas os dígitos desejados (deixe em branco para gerar aleatório):
-              </label>
-              <div className="grid grid-cols-11 gap-2 mb-4">
-                {Array.from({ length: 11 }, (_, i) => (
+              <p id="digits-label" className="block text-sm font-medium text-gray-700 mb-3">
+                Preencha apenas os {doc.unit}s desejados (deixe em branco para gerar aleatório):
+              </p>
+              <div role="group" aria-labelledby="digits-label" className={`grid ${doc.gridClass} gap-1 sm:gap-2 mb-4`}>
+                {Array.from({ length: doc.cells }, (_, i) => (
                   <div key={i} className="text-center">
                     <input
                       ref={(el) => { digitInputRefs.current[i] = el; }}
                       type="text"
-                      inputMode="numeric"
+                      inputMode={doc.inputMode}
                       maxLength={1}
-                      value={cpfDigits[i] || ''}
+                      value={digits[i]}
                       onChange={(e) => updateDigit(i, e.target.value)}
                       onKeyDown={(e) => handleDigitKeyDown(i, e)}
-                      aria-label={i >= 9 ? `Dígito verificador ${i + 1} do CPF` : `Dígito ${i + 1} do CPF`}
+                      onPaste={(e) => handleDigitPaste(i, e)}
+                      onFocus={(e) => e.target.select()}
+                      aria-label={i >= checkStart ? `Dígito verificador ${i + 1} do ${doc.label}` : `Dígito ${i + 1} do ${doc.label}`}
                       className="w-full h-12 text-center text-lg font-mono border-2 border-gray-300 rounded-lg focus:border-blue-500 focus:outline-none transition-colors"
                       placeholder="•"
                     />
@@ -169,78 +184,159 @@ function App() {
                 ))}
               </div>
               <div className="text-xs text-gray-500 mb-4">
-                Posições 10 e 11 são dígitos verificadores. Se você fixar algum, o gerador procura uma combinação para os outros dígitos que resulte exatamente nesse valor.
+                Posições {checkStart + 1} e {doc.cells} são dígitos verificadores. Se você fixar algum, o gerador procura uma combinação para os outros {doc.unit}s que resulte exatamente nesse valor.
               </div>
             </div>
 
-            <div className="flex gap-3 mb-6">
+            <div className="flex flex-wrap items-end gap-4 mb-6">
+              <div>
+                <label htmlFor="quantity" className="block text-sm font-medium text-gray-700 mb-1">
+                  Quantidade
+                </label>
+                <input
+                  id="quantity"
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={MAX_QUANTITY}
+                  value={quantityInput}
+                  onChange={(e) => setQuantityInput(e.target.value)}
+                  onBlur={() => setQuantityInput(String(quantity))}
+                  className="w-24 h-10 px-3 text-lg font-mono border-2 border-gray-300 rounded-lg focus:border-blue-500 focus:outline-none transition-colors"
+                />
+              </div>
+              {doc.letterOption && (
+                <label className="flex items-center gap-2 h-10 text-sm font-medium text-gray-700">
+                  <input
+                    type="checkbox"
+                    checked={letters}
+                    onChange={(e) => setLetters(e.target.checked)}
+                    className="h-4 w-4"
+                  />
+                  Com letras (formato novo)
+                </label>
+              )}
+              <label className="flex items-center gap-2 h-10 text-sm font-medium text-gray-700">
+                <input
+                  type="checkbox"
+                  checked={semPontuacao}
+                  onChange={(e) => setSemPontuacao(e.target.checked)}
+                  className="h-4 w-4"
+                />
+                Sem pontuação
+              </label>
+            </div>
+
+            <div className="flex flex-wrap gap-3 mb-6">
               <button
-                onClick={generateCPF}
-                className="flex-1 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium transition-colors flex items-center justify-center"
+                onClick={() => runGenerate(digits)}
+                className="flex-1 min-h-[2.5rem] bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium transition-colors flex items-center justify-center"
               >
                 <RefreshCw className="mr-2 h-4 w-4" />
-                Gerar CPF
+                Gerar {doc.label}
               </button>
               <button
-                onClick={generateRandomCPF}
-                className="flex-1 bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg font-medium transition-colors"
+                onClick={() => runGenerate(Array<string>(doc.cells).fill(''))}
+                className="flex-1 min-h-[2.5rem] bg-green-700 hover:bg-green-800 text-white px-4 py-2 rounded-lg font-medium transition-colors"
               >
                 Aleatório
               </button>
               <button
                 onClick={clearAll}
-                className="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded-lg font-medium transition-colors"
+                className="min-h-[2.5rem] bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded-lg font-medium transition-colors"
               >
                 Limpar
               </button>
             </div>
 
-            {generatedCPF && (
+            {error && (
+              <p role="alert" className="mb-4 p-3 rounded-lg bg-red-100 border border-red-200 text-red-800 text-sm">
+                {error}
+              </p>
+            )}
+
+            {results.length > 0 && (isList ? (
               <div className="bg-gray-50 border-2 border-dashed border-gray-300 rounded-lg p-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm text-gray-600">CPF Gerado:</p>
-                    <p className="text-2xl font-mono font-bold text-gray-800">
-                      {generatedCPF}
+                <ul
+                  aria-label={`${doc.label}s gerados`}
+                  tabIndex={0}
+                  className="max-h-64 overflow-y-auto font-mono text-lg text-gray-800 mb-4 focus:outline-none focus:ring-2 focus:ring-blue-500 rounded"
+                >
+                  {results.map((value) => (
+                    <li key={value}>{outputOf(value)}</li>
+                  ))}
+                </ul>
+                <div className="flex flex-wrap gap-3">
+                  <button
+                    onClick={() => copyText(results.map(outputOf).join('\n'), `${doc.label}s copiados!`)}
+                    className="flex-1 min-h-[2.5rem] bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg font-medium transition-colors"
+                  >
+                    Copiar todos
+                  </button>
+                  <button
+                    onClick={downloadTxt}
+                    className="flex-1 min-h-[2.5rem] bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg font-medium transition-colors"
+                  >
+                    Baixar .txt
+                  </button>
+                </div>
+                {notice && (
+                  <p role="status" className="text-amber-800 text-sm mt-2">
+                    {notice}
+                  </p>
+                )}
+                <p role="status" className="text-green-700 text-sm mt-2 empty:hidden">
+                  {copied}
+                </p>
+              </div>
+            ) : (
+              <div className="bg-gray-50 border-2 border-dashed border-gray-300 rounded-lg p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-sm text-gray-600">{doc.label} Gerado:</p>
+                    <p className="text-xl sm:text-2xl font-mono font-bold text-gray-800">
+                      {outputOf(results[0])}
                     </p>
                   </div>
                   <button
-                    onClick={copyCPF}
-                    className="bg-indigo-600 hover:bg-indigo-700 text-white p-2 rounded-lg transition-colors"
-                    title="Copiar CPF"
+                    onClick={() => copyText(outputOf(results[0]), `${doc.label} copiado!`)}
+                    className="bg-indigo-600 hover:bg-indigo-700 text-white h-10 w-10 shrink-0 flex items-center justify-center rounded-lg transition-colors"
+                    title={`Copiar ${doc.label}`}
+                    aria-label={`Copiar ${doc.label}`}
                   >
                     <Copy className="h-4 w-4" />
                   </button>
                 </div>
-                {copySuccess && (
-                  <p className="text-green-600 text-sm mt-2">CPF copiado!</p>
-                )}
+                <p role="status" className="text-green-700 text-sm mt-2 empty:hidden">
+                  {copied}
+                </p>
               </div>
-            )}
+            ))}
           </div>
 
           <div className="bg-white rounded-xl shadow-lg p-6">
             <h2 className="text-2xl font-semibold text-gray-800 mb-6 flex items-center">
               <Check className="mr-2 text-green-600" />
-              Validador de CPF
+              Validador de {doc.label}
             </h2>
 
             <div className="mb-6">
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Digite um CPF para validar:
+              <label htmlFor="validation-input" className="block text-sm font-medium text-gray-700 mb-2">
+                Digite um {doc.label} para validar:
               </label>
               <input
+                id="validation-input"
                 type="text"
-                value={validationCPF}
-                onChange={(e) => setValidationCPF(e.target.value)}
-                placeholder="000.000.000-00"
-                maxLength={14}
+                inputMode={doc.inputMode}
+                value={validationInput}
+                onChange={(e) => setValidationInput(e.target.value)}
+                placeholder={doc.placeholder}
                 className="w-full px-4 py-3 text-lg font-mono border-2 border-gray-300 rounded-lg focus:border-blue-500 focus:outline-none transition-colors"
               />
             </div>
 
             {isValid !== null && (
-              <div className={`p-4 rounded-lg flex items-center ${
+              <div role="status" className={`p-4 rounded-lg flex items-center ${
                 isValid
                   ? 'bg-green-100 border border-green-200 text-green-800'
                   : 'bg-red-100 border border-red-200 text-red-800'
@@ -251,7 +347,7 @@ function App() {
                   <X className="mr-2 h-5 w-5" />
                 )}
                 <span className="font-medium">
-                  {isValid ? 'CPF válido!' : 'CPF inválido!'}
+                  {isValid ? `${doc.label} válido!` : `${doc.label} inválido!`}
                 </span>
               </div>
             )}
@@ -259,10 +355,10 @@ function App() {
             <div className="mt-6 p-4 bg-blue-50 rounded-lg">
               <h3 className="font-semibold text-blue-800 mb-2">Como funciona:</h3>
               <ul className="text-sm text-blue-700 space-y-1">
-                <li>• No gerador, preencha apenas os dígitos que deseja fixar</li>
+                <li>• No gerador, preencha apenas os {doc.unit}s que deseja fixar</li>
                 <li>• Os dígitos verificadores são calculados automaticamente</li>
                 <li>• Deixe campos em branco para gerar aleatoriamente</li>
-                <li>• Todos os CPFs gerados são matematicamente válidos</li>
+                <li>• Todos os {doc.label}s gerados são matematicamente válidos</li>
               </ul>
             </div>
           </div>
@@ -270,9 +366,9 @@ function App() {
 
         <div className="mt-8 text-center text-sm text-gray-500">
           <p>⚠️ Este gerador é apenas para fins educacionais e testes de sistema.</p>
-          <p>Não use CPFs gerados para fins fraudulentos ou ilegais.</p>
+          <p>Não use {doc.label}s gerados para fins fraudulentos ou ilegais.</p>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

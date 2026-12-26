@@ -1,3 +1,7 @@
+import { generate } from './generate';
+
+export { isRepeatedDigits } from './generate';
+
 export function calculateCheckDigits(digits: string[]): [number, number] {
   let sum1 = 0;
   for (let i = 0; i < 9; i++) {
@@ -17,10 +21,6 @@ export function calculateCheckDigits(digits: string[]): [number, number] {
   return [digit1, digit2];
 }
 
-export function isRepeatedDigits(digits: string[]): boolean {
-  return digits.every(d => d === digits[0]);
-}
-
 export function validateCPF(cpf: string): boolean {
   const cleanCPF = cpf.replace(/\D/g, '');
 
@@ -35,4 +35,12 @@ export function validateCPF(cpf: string): boolean {
 
 export function formatCPF(cpf: string): string {
   return cpf.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
+}
+
+export function generateCPFs(pinned: string[], count: number): string[] {
+  return generate(pinned, count, {
+    alphabet: '0123456789',
+    baseLength: 9,
+    checkDigits: calculateCheckDigits,
+  });
 }
