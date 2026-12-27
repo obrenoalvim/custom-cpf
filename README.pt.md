@@ -31,6 +31,7 @@ Gera e valida CPFs e CNPJs brasileiros direto no navegador. Fixe os dígitos ou 
 - **CNPJ com letras**: formato alfanumérico novo, opcional, com as letras que você fixar sempre mantidas
 - **Dígitos verificadores automáticos**: os dígitos de verificação são sempre calculados corretamente (CPF com módulo 11, CNPJ com pesos próprios)
 - **Validadores**: cole um CPF ou CNPJ, com ou sem pontuação, e veja instantaneamente se ele é matematicamente válido
+- **Validar uma lista**: cole vários números (um por linha, ou separados por `;`, `,` ou tab) para ver quantos são válidos, inválidos ou repetidos e o motivo de cada inválido, e copie só os válidos (até 1.000 linhas)
 - **Sem pontuação**: copie ou baixe os números só com dígitos e caracteres
 - **Colar em qualquer caixa**: cole um número formatado nos quadradinhos e ele é preenchido em ordem
 - **Copiar para a área de transferência**: um clique para copiar o número gerado, já formatado (`000.000.000-00` ou `00.000.000/0000-00`)

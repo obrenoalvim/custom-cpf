@@ -16,6 +16,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - "Sem pontuação" option to copy or download numbers without punctuation.
 - Paste a formatted number into the digit boxes and it fills them in order.
 - CPF/CNPJ switch at the top of the page, with `#cnpj` opening the CNPJ generator directly.
+- Validate a pasted list of CPFs or CNPJs: counts of valid, invalid and repeated numbers, the line and reason for each invalid one, and a button to copy only the valid ones.
 
 ### Changed
 - Vite 8 and Vitest 5, with CI running on Node 24.

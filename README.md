@@ -31,6 +31,7 @@ Generates and validates Brazilian CPF and CNPJ numbers, right in your browser. P
 - **CNPJ with letters**: optional alphanumeric format (new CNPJ format), with letters pinned by you always kept
 - **Automatic check digits**: the verification digits are always computed correctly (CPF mod 11, CNPJ with its own weights)
 - **Validators**: paste a CPF or CNPJ, with or without punctuation, and instantly see if it's mathematically valid
+- **List validation**: paste several numbers (one per line, or separated by `;`, `,` or tab) to see how many are valid, invalid or repeated and why each invalid one failed, then copy only the valid ones (up to 1,000 lines)
 - **Without punctuation**: copy or download the numbers as plain digits and characters
 - **Paste anywhere**: paste a formatted number into the boxes and it fills them in order
 - **Copy to clipboard**: one click to copy the generated number, formatted (`000.000.000-00` or `00.000.000/0000-00`)

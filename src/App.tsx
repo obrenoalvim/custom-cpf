@@ -2,9 +2,18 @@ import React, { useState, useEffect, useRef } from 'react';
 import { RefreshCw, Check, X, Copy, Shuffle } from 'lucide-react';
 import { spreadDigits } from './lib/digits';
 import { DOCUMENTS, type DocKey } from './lib/documents';
+import { validateList } from './lib/validate-list';
 
 const MAX_QUANTITY = 100;
+const MAX_VALIDATOR_ROWS = 8;
+const MAX_ENTRY_PREVIEW = 40;
 const DOC_KEYS = Object.keys(DOCUMENTS) as DocKey[];
+
+type CopyTarget = 'generator' | 'validator';
+
+function plural(count: number, word: string) {
+  return `${count} ${word}${count === 1 ? '' : 's'}`;
+}
 
 function initialDocKey(): DocKey {
   return window.location.hash === '#cnpj' ? 'cnpj' : 'cpf';
@@ -21,26 +30,34 @@ function App() {
   const [notice, setNotice] = useState<string>('');
   const [isValid, setIsValid] = useState<boolean | null>(null);
   const [validationInput, setValidationInput] = useState<string>('');
-  const [copied, setCopied] = useState<string>('');
+  const [copied, setCopied] = useState<{ message: string; target: CopyTarget }>({ message: '', target: 'generator' });
   const [error, setError] = useState<string>('');
+  const [listError, setListError] = useState<string>('');
   const digitInputRefs = useRef<Array<HTMLInputElement | null>>([]);
   const copiedTimer = useRef<number>();
 
   const quantity = Math.min(MAX_QUANTITY, Math.max(1, parseInt(quantityInput, 10) || 1));
   const isList = results.length > 1 || notice !== '';
   const checkStart = doc.cells - 2;
+  const list = validateList(validationInput, doc);
+  const showList = list.total > 1 || list.truncated;
+  const validatorRows = Math.min(MAX_VALIDATOR_ROWS, validationInput.split('\n').length);
 
   const outputOf = (value: string) => (semPontuacao ? value : doc.format(value));
 
-  const announceCopy = (message: string) => {
+  const clearCopied = () => setCopied(prev => ({ ...prev, message: '' }));
+
+  const announceCopy = (message: string, target: CopyTarget) => {
     window.clearTimeout(copiedTimer.current);
-    setCopied(message);
-    copiedTimer.current = window.setTimeout(() => setCopied(''), 2000);
+    setCopied({ message, target });
+    copiedTimer.current = window.setTimeout(clearCopied, 2000);
   };
+
+  const copiedFor = (target: CopyTarget) => (copied.target === target ? copied.message : '');
 
   const resetOutput = () => {
     window.clearTimeout(copiedTimer.current);
-    setCopied('');
+    clearCopied();
     setError('');
     setNotice('');
   };
@@ -50,6 +67,7 @@ function App() {
     setDigits(Array<string>(DOCUMENTS[key].cells).fill(''));
     setResults([]);
     setValidationInput('');
+    setListError('');
     resetOutput();
     window.history.replaceState(null, '', key === 'cnpj' ? '#cnpj' : window.location.pathname + window.location.search);
   };
@@ -76,12 +94,13 @@ function App() {
     resetOutput();
   };
 
-  const copyText = (text: string, message: string) => {
+  const copyText = (text: string, message: string, target: CopyTarget = 'generator') => {
+    const showError = target === 'validator' ? setListError : setError;
     navigator.clipboard.writeText(text).then(() => {
-      setError('');
-      announceCopy(message);
+      showError('');
+      announceCopy(message, target);
     }).catch(() => {
-      setError(`Não foi possível copiar automaticamente. Selecione e copie o ${doc.label} manualmente.`);
+      showError(`Não foi possível copiar automaticamente. Selecione e copie o ${doc.label} manualmente.`);
     });
   };
 
@@ -286,7 +305,7 @@ function App() {
                   </p>
                 )}
                 <p role="status" className="text-green-700 text-sm mt-2 empty:hidden">
-                  {copied}
+                  {copiedFor('generator')}
                 </p>
               </div>
             ) : (
@@ -308,7 +327,7 @@ function App() {
                   </button>
                 </div>
                 <p role="status" className="text-green-700 text-sm mt-2 empty:hidden">
-                  {copied}
+                  {copiedFor('generator')}
                 </p>
               </div>
             ))}
@@ -322,20 +341,23 @@ function App() {
 
             <div className="mb-6">
               <label htmlFor="validation-input" className="block text-sm font-medium text-gray-700 mb-2">
-                Digite um {doc.label} para validar:
+                Digite ou cole um ou mais {doc.label}s, um por linha:
               </label>
-              <input
+              <textarea
                 id="validation-input"
-                type="text"
+                rows={validatorRows}
                 inputMode={doc.inputMode}
                 value={validationInput}
-                onChange={(e) => setValidationInput(e.target.value)}
+                onChange={(e) => {
+                  setValidationInput(e.target.value);
+                  setListError('');
+                }}
                 placeholder={doc.placeholder}
-                className="w-full px-4 py-3 text-lg font-mono border-2 border-gray-300 rounded-lg focus:border-blue-500 focus:outline-none transition-colors"
+                className="block w-full resize-none px-4 py-3 text-lg font-mono border-2 border-gray-300 rounded-lg focus:border-blue-500 focus:outline-none transition-colors"
               />
             </div>
 
-            {isValid !== null && (
+            {!showList && isValid !== null && (
               <div role="status" className={`p-4 rounded-lg flex items-center ${
                 isValid
                   ? 'bg-green-100 border border-green-200 text-green-800'
@@ -349,6 +371,52 @@ function App() {
                 <span className="font-medium">
                   {isValid ? `${doc.label} válido!` : `${doc.label} inválido!`}
                 </span>
+              </div>
+            )}
+
+            <div role="status" className="font-medium text-gray-800">
+              {showList && (
+                <>
+                  <p>{plural(list.validCount, 'válido')}, {plural(list.invalid.length, 'inválido')}</p>
+                  {list.repeated > 0 && <p>{plural(list.repeated, 'repetido')}</p>}
+                  {list.truncated && (
+                    <p className="text-amber-800 text-sm">Só as primeiras 1.000 linhas foram conferidas.</p>
+                  )}
+                </>
+              )}
+            </div>
+
+            {showList && list.invalid.length > 0 && (
+              <ul
+                aria-label="Inválidos"
+                tabIndex={0}
+                className="mt-3 max-h-64 overflow-y-auto p-3 rounded-lg bg-red-100 border border-red-200 text-red-800 text-sm space-y-1 break-words focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                {list.invalid.map(({ line, text, reason }, i) => (
+                  <li key={i}>
+                    Linha {line}: <span className="font-mono">{text.length > MAX_ENTRY_PREVIEW ? `${text.slice(0, MAX_ENTRY_PREVIEW)}…` : text}</span>, {reason}
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {showList && list.valid.length > 0 && list.invalid.length > 0 && (
+              <div className="mt-3">
+                <button
+                  type="button"
+                  onClick={() => copyText(list.valid.map(outputOf).join('\n'), 'Válidos copiados!', 'validator')}
+                  className="w-full min-h-[2.5rem] bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg font-medium transition-colors"
+                >
+                  Copiar só os válidos
+                </button>
+                {listError && (
+                  <p role="alert" className="mt-2 p-3 rounded-lg bg-red-100 border border-red-200 text-red-800 text-sm">
+                    {listError}
+                  </p>
+                )}
+                <p role="status" className="text-green-700 text-sm mt-2 empty:hidden">
+                  {copiedFor('validator')}
+                </p>
               </div>
             )}
 
