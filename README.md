@@ -18,6 +18,8 @@ Pin the digits or characters you care about and it fills the rest at random, wit
 
 [Features](#features) · [Getting started](#getting-started) · [Scripts](#scripts) · [FAQ](#faq) · [Disclaimer](#disclaimer)
 
+<img src=".github/social-preview.png" alt="custom-cpf: Test CPFs, digit by digit." width="860">
+
 </div>
 
 ---

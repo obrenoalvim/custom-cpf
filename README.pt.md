@@ -18,6 +18,8 @@ Fixe os dígitos ou caracteres que quiser e o resto é preenchido aleatoriamente
 
 [Funcionalidades](#funcionalidades) · [Como começar](#como-começar) · [Scripts](#scripts) · [Perguntas frequentes](#perguntas-frequentes) · [Aviso](#aviso)
 
+<img src=".github/social-preview.png" alt="custom-cpf: Test CPFs, digit by digit." width="860">
+
 </div>
 
 ---
