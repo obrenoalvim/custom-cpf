@@ -4,8 +4,8 @@
 
 # Custom CPF
 
-**Gere e valide CPFs brasileiros direto no navegador.**<br>
-Fixe os dígitos que quiser e o resto é preenchido aleatoriamente, com dígitos verificadores válidos. Para testar formulários e sistemas que exigem um CPF, sem usar um de verdade.
+**Gere e valide CPFs e CNPJs brasileiros direto no navegador.**<br>
+Fixe os dígitos ou caracteres que quiser e o resto é preenchido aleatoriamente, com dígitos verificadores válidos. Para testar formulários e sistemas que exigem um CPF ou CNPJ, sem usar um de verdade.
 
 [![Demo ao vivo](https://img.shields.io/badge/Demo_ao_vivo-abrir-34D399?style=for-the-badge&logo=vercel&logoColor=white)](https://custom-cpf.vercel.app)
 
@@ -22,21 +22,26 @@ Fixe os dígitos que quiser e o resto é preenchido aleatoriamente, com dígitos
 
 ---
 
-Gera e valida CPFs brasileiros direto no navegador. Fixe os dígitos que quiser e o resto é preenchido aleatoriamente, calculando os dígitos verificadores automaticamente. Útil para testar formulários e sistemas que exigem um CPF sem usar um de verdade.
+Gera e valida CPFs e CNPJs brasileiros direto no navegador. Fixe os dígitos ou caracteres que quiser e o resto é preenchido aleatoriamente, calculando os dígitos verificadores automaticamente. Útil para testar formulários e sistemas que exigem um CPF ou CNPJ sem usar um de verdade.
 
 ## Funcionalidades
 
-- **Gerador de CPF**: preencha apenas os dígitos que deseja fixar, deixe o resto em branco para gerar aleatoriamente
-- **Dígitos verificadores automáticos**: os dois dígitos de verificação são sempre calculados corretamente (algoritmo padrão de CPF, módulo 11)
-- **Validador de CPF**: cole um CPF e veja instantaneamente se ele é matematicamente válido
-- **Copiar para a área de transferência**: um clique para copiar o CPF gerado, já formatado (`000.000.000-00`)
-- **Modo totalmente aleatório**: gera um CPF válido sem nenhum dígito fixado
+- **Gerador de CPF e de CNPJ**: troque entre os dois no topo da página
+- **Gerar até 100 de uma vez**: uma lista que você copia ou baixa como `.txt`
+- **CNPJ com letras**: formato alfanumérico novo, opcional, com as letras que você fixar sempre mantidas
+- **Dígitos verificadores automáticos**: os dígitos de verificação são sempre calculados corretamente (CPF com módulo 11, CNPJ com pesos próprios)
+- **Validadores**: cole um CPF ou CNPJ, com ou sem pontuação, e veja instantaneamente se ele é matematicamente válido
+- **Validar uma lista**: cole vários números (um por linha, ou separados por `;`, `,` ou tab) para ver quantos são válidos, inválidos ou repetidos e o motivo de cada inválido, e copie só os válidos (até 1.000 linhas)
+- **Sem pontuação**: copie ou baixe os números só com dígitos e caracteres
+- **Colar em qualquer caixa**: cole um número formatado nos quadradinhos e ele é preenchido em ordem
+- **Copiar para a área de transferência**: um clique para copiar o número gerado, já formatado (`000.000.000-00` ou `00.000.000/0000-00`)
+- **Modo totalmente aleatório**: gera um número válido sem nenhum dígito fixado
 - 100% client-side: nada é enviado para um servidor
 
 ## Tecnologias
 
 - React 18 + TypeScript
-- Vite 5
+- Vite 8
 - Tailwind CSS
 - lucide-react (ícones)
 
@@ -44,7 +49,7 @@ Gera e valida CPFs brasileiros direto no navegador. Fixe os dígitos que quiser 
 
 Teste sem instalar nada em [custom-cpf.vercel.app](https://custom-cpf.vercel.app).
 
-Para rodar localmente:
+Para rodar localmente (Node.js 24, ou 22.12 em diante):
 
 ```bash
 git clone https://github.com/obrenoalvim/custom-cpf.git
@@ -53,7 +58,7 @@ npm install
 npm run dev
 ```
 
-Abra [http://localhost:5173](http://localhost:5173).
+Abra [http://localhost:5173](http://localhost:5173). Para abrir direto o gerador de CNPJ, use [http://localhost:5173/#cnpj](http://localhost:5173/#cnpj).
 
 ## Scripts
 

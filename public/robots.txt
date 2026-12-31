@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://custom-cpf.vercel.app/sitemap.xml
